@@ -60,6 +60,11 @@ resource "azurerm_linux_web_app" "api" {
     Zitadel__Audience             = var.zitadel_audience
     Zitadel__RequireHttpsMetadata = "true"
     BypassAuth                    = "false"
+
+    # Kafka on the VPS (same broker as JUJU). The address comes from App Configuration key
+    # MQ_SERVER_URL (label "prod"); the broker only accepts SSL.
+    AZURE_APPCONFIG_LABEL    = "prod"
+    Kafka__SecurityProtocol  = "Ssl"
   }, local.cors_settings)
 
   logs {

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json.Serialization;
 using Azure.Identity;
+using Microsoft.Extensions.Configuration.AzureAppConfiguration;
 using CardManagement.Api.Configuration;
 using CardManagement.Api.Data;
 using CardManagement.Api.Infrastructure;
@@ -20,7 +21,11 @@ if (!string.IsNullOrEmpty(azureAppConfigEndpoint))
 {
     builder.Configuration.AddAzureAppConfiguration(options =>
     {
+        // Unlabelled keys, plus the shared Kafka server address that JUJU keeps under the environment label.
+        var label = builder.Configuration["AZURE_APPCONFIG_LABEL"] ?? "prod";
         options.Connect(new Uri(azureAppConfigEndpoint), new DefaultAzureCredential())
+               .Select(KeyFilter.Any, LabelFilter.Null)
+               .Select("MQ_SERVER_URL", label)
                .ConfigureKeyVault(kv =>
                {
                    kv.SetCredential(new DefaultAzureCredential());
@@ -37,6 +42,12 @@ if (!string.IsNullOrEmpty(azureAppConfigEndpoint))
 var zitadelSettings = builder.Configuration.GetSection(ZitadelSettings.SectionName).Get<ZitadelSettings>() ?? new ZitadelSettings();
 builder.Services.Configure<ZitadelSettings>(builder.Configuration.GetSection(ZitadelSettings.SectionName));
 builder.Services.Configure<KafkaSettings>(builder.Configuration.GetSection(KafkaSettings.SectionName));
+
+// Kafka runs on the VPS shared with JUJU. Unless Kafka:BootstrapServers is set, use JUJU's MQ_SERVER_URL.
+var kafkaServers = builder.Configuration["Kafka:BootstrapServers"];
+if (string.IsNullOrWhiteSpace(kafkaServers))
+    kafkaServers = builder.Configuration["MQ_SERVER_URL"];
+builder.Services.PostConfigure<KafkaSettings>(k => k.BootstrapServers = kafkaServers ?? string.Empty);
 
 // ── Database (MySQL via Pomelo) ────────────────────────────
 // In Azure the server and database come from App Configuration (ConnectionStrings:DefaultConnection) and the
@@ -75,7 +86,11 @@ builder.Services.AddScoped<ICustomFieldService, CustomFieldService>();
 builder.Services.AddScoped<ITenantSettingsService, TenantSettingsService>();
 
 // ── Kafka producer (singleton) ─────────────────────────────
-builder.Services.AddSingleton<IKafkaProducer, KafkaProducer>();
+// No broker configured: events are skipped instead of failing requests.
+if (string.IsNullOrWhiteSpace(kafkaServers))
+    builder.Services.AddSingleton<IKafkaProducer, NoOpKafkaProducer>();
+else
+    builder.Services.AddSingleton<IKafkaProducer, KafkaProducer>();
 
 // ── Authentication (Zitadel JWT) ───────────────────────────
 // The bypass is only honoured in Development, so a stray setting can never switch off auth in Azure.

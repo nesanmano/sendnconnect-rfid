@@ -30,12 +30,21 @@ public sealed class KafkaProducer : IKafkaProducer, IDisposable
             ClientId = _settings.ClientId,
             Acks = Acks.All,
             EnableIdempotence = true,
-            MessageSendMaxRetries = 3
+            MessageSendMaxRetries = 3,
+            // Give up on an event after 30s instead of the 5-minute default.
+            MessageTimeoutMs = 30000
         };
 
         if (!string.IsNullOrEmpty(_settings.SecurityProtocol) &&
             Enum.TryParse<SecurityProtocol>(_settings.SecurityProtocol, true, out var protocol))
             config.SecurityProtocol = protocol;
+
+        if (config.SecurityProtocol is SecurityProtocol.Ssl or SecurityProtocol.SaslSsl)
+        {
+            config.SslEndpointIdentificationAlgorithm = SslEndpointIdentificationAlgorithm.Https;
+            if (!string.IsNullOrEmpty(_settings.SslCaLocation))
+                config.SslCaLocation = _settings.SslCaLocation;
+        }
 
         if (!string.IsNullOrEmpty(_settings.SaslMechanism))
         {
@@ -54,7 +63,7 @@ public sealed class KafkaProducer : IKafkaProducer, IDisposable
     public Task PublishWalletEventAsync(string eventType, object data, CancellationToken ct = default)
         => PublishAsync(_settings.WalletEventsTopic, eventType, data, ct);
 
-    private async Task PublishAsync(string topic, string eventType, object data, CancellationToken ct)
+    private Task PublishAsync(string topic, string eventType, object data, CancellationToken ct)
     {
         string? orgId = null;
         try
@@ -80,17 +89,37 @@ public sealed class KafkaProducer : IKafkaProducer, IDisposable
         var json = JsonSerializer.Serialize(cloudEvent, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
         var key = orgId ?? "unknown";
 
+        // Fire and forget: the card or wallet change is already saved, so a slow or missing broker
+        // must never hold up the tap at the counter. Delivery problems are only logged.
         try
         {
-            var result = await _producer.ProduceAsync(topic, new Message<string, string> { Key = key, Value = json }, ct);
-            _logger.LogDebug("Published {EventType} to {Topic} partition {Partition} offset {Offset}",
-                eventType, topic, result.Partition.Value, result.Offset.Value);
+            _producer.Produce(topic, new Message<string, string> { Key = key, Value = json }, report =>
+            {
+                if (report.Error.IsError)
+                    _logger.LogError("Failed to publish {EventType} to {Topic}: {Reason}", eventType, topic, report.Error.Reason);
+                else
+                    _logger.LogDebug("Published {EventType} to {Topic} partition {Partition} offset {Offset}",
+                        eventType, topic, report.Partition.Value, report.Offset.Value);
+            });
         }
-        catch (ProduceException<string, string> ex)
+        catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to publish {EventType} to {Topic}", eventType, topic);
+            _logger.LogError(ex, "Failed to queue {EventType} for {Topic}", eventType, topic);
         }
+
+        return Task.CompletedTask;
     }
 
-    public void Dispose() => _producer?.Dispose();
+    public void Dispose()
+    {
+        _producer.Flush(TimeSpan.FromSeconds(5));
+        _producer.Dispose();
+    }
+}
+
+/// <summary>Used when Kafka:BootstrapServers is empty, e.g. in Azure where no broker runs yet.</summary>
+public sealed class NoOpKafkaProducer : IKafkaProducer
+{
+    public Task PublishCardEventAsync(string eventType, object data, CancellationToken ct = default) => Task.CompletedTask;
+    public Task PublishWalletEventAsync(string eventType, object data, CancellationToken ct = default) => Task.CompletedTask;
 }
