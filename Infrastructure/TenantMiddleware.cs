@@ -30,15 +30,16 @@ public sealed class TenantMiddleware
             return;
         }
 
-        var orgId = context.User.FindFirstValue("urn:zitadel:iam:org:id")
-                 ?? context.User.FindFirstValue("org_id")
-                 ?? context.Request.Headers["X-Org-Id"].FirstOrDefault();
+        // Zitadel sends the resourceowner claim when the login asks for the urn:zitadel:iam:user:resourceowner scope.
+        var orgId = context.User.FindFirstValue("urn:zitadel:iam:user:resourceowner:id")
+                 ?? context.User.FindFirstValue("urn:zitadel:iam:org:id")
+                 ?? context.User.FindFirstValue("org_id");
 
         if (string.IsNullOrWhiteSpace(orgId))
         {
-            _logger.LogWarning("No org_id found in token or headers for path {Path}", path);
+            _logger.LogWarning("No org_id found in token for path {Path}", path);
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
-            await context.Response.WriteAsJsonAsync(new { error = "Missing org_id. Provide org_id claim or X-Org-Id header." });
+            await context.Response.WriteAsJsonAsync(new { error = "Missing org_id. The token must carry the organization." });
             return;
         }
 

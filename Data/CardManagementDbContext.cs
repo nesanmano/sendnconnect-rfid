@@ -59,7 +59,7 @@ public class CardManagementDbContext : DbContext
         {
             e.ToTable("tenant_settings");
             e.HasKey(x => x.Id);
-            e.Property(x => x.Id).HasColumnName("id").HasColumnType("char(36)");
+            e.Property(x => x.Id).HasColumnName("id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.OrgId).HasColumnName("org_id").HasMaxLength(128).IsRequired();
             e.Property(x => x.DisplayName).HasColumnName("display_name").HasMaxLength(256);
             e.Property(x => x.DefaultCurrency).HasColumnName("default_currency").HasMaxLength(8);
@@ -77,7 +77,7 @@ public class CardManagementDbContext : DbContext
         {
             e.ToTable("custom_field_definitions");
             e.HasKey(x => x.Id);
-            e.Property(x => x.Id).HasColumnName("id").HasColumnType("char(36)");
+            e.Property(x => x.Id).HasColumnName("id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.OrgId).HasColumnName("org_id").HasMaxLength(128).IsRequired();
             e.Property(x => x.EntityType).HasColumnName("entity_type").HasConversion<string>().HasMaxLength(32);
             e.Property(x => x.FieldKey).HasColumnName("field_key").HasMaxLength(128);
@@ -101,7 +101,7 @@ public class CardManagementDbContext : DbContext
         {
             e.ToTable("card_holders");
             e.HasKey(x => x.Id);
-            e.Property(x => x.Id).HasColumnName("id").HasColumnType("char(36)");
+            e.Property(x => x.Id).HasColumnName("id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.OrgId).HasColumnName("org_id").HasMaxLength(128).IsRequired();
             e.Property(x => x.ExternalId).HasColumnName("external_id").HasMaxLength(256);
             e.Property(x => x.DisplayName).HasColumnName("display_name").HasMaxLength(256);
@@ -119,7 +119,7 @@ public class CardManagementDbContext : DbContext
         {
             e.ToTable("card_types");
             e.HasKey(x => x.Id);
-            e.Property(x => x.Id).HasColumnName("id").HasColumnType("char(36)");
+            e.Property(x => x.Id).HasColumnName("id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.OrgId).HasColumnName("org_id").HasMaxLength(128).IsRequired();
             e.Property(x => x.Name).HasColumnName("name").HasMaxLength(128);
             e.Property(x => x.Description).HasColumnName("description").HasMaxLength(512);
@@ -140,15 +140,15 @@ public class CardManagementDbContext : DbContext
         {
             e.ToTable("cards");
             e.HasKey(x => x.Id);
-            e.Property(x => x.Id).HasColumnName("id").HasColumnType("char(36)");
+            e.Property(x => x.Id).HasColumnName("id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.OrgId).HasColumnName("org_id").HasMaxLength(128).IsRequired();
-            e.Property(x => x.HolderId).HasColumnName("holder_id").HasColumnType("char(36)");
-            e.Property(x => x.CardTypeId).HasColumnName("card_type_id").HasColumnType("char(36)");
+            e.Property(x => x.HolderId).HasColumnName("holder_id").HasMaxLength(36).IsFixedLength();
+            e.Property(x => x.CardTypeId).HasColumnName("card_type_id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.Uid).HasColumnName("uid").HasMaxLength(128);
             e.Property(x => x.Label).HasColumnName("label").HasMaxLength(256);
             e.Property(x => x.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(16);
             e.Property(x => x.BlockReason).HasColumnName("block_reason").HasMaxLength(512);
-            e.Property(x => x.ReplacedById).HasColumnName("replaced_by_id").HasColumnType("char(36)");
+            e.Property(x => x.ReplacedById).HasColumnName("replaced_by_id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.CustomData).HasColumnName("custom_data").HasColumnType("json");
             e.Property(x => x.ExpiresAt).HasColumnName("expires_at");
             e.Property(x => x.RegisteredAt).HasColumnName("registered_at");
@@ -164,9 +164,9 @@ public class CardManagementDbContext : DbContext
         {
             e.ToTable("wallets");
             e.HasKey(x => x.Id);
-            e.Property(x => x.Id).HasColumnName("id").HasColumnType("char(36)");
+            e.Property(x => x.Id).HasColumnName("id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.OrgId).HasColumnName("org_id").HasMaxLength(128).IsRequired();
-            e.Property(x => x.CardId).HasColumnName("card_id").HasColumnType("char(36)");
+            e.Property(x => x.CardId).HasColumnName("card_id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.Balance).HasColumnName("balance").HasColumnType("decimal(18,4)");
             e.Property(x => x.Currency).HasColumnName("currency").HasMaxLength(8);
             e.Property(x => x.DailySpent).HasColumnName("daily_spent").HasColumnType("decimal(18,4)");
@@ -185,7 +185,7 @@ public class CardManagementDbContext : DbContext
         {
             e.ToTable("merchants");
             e.HasKey(x => x.Id);
-            e.Property(x => x.Id).HasColumnName("id").HasColumnType("char(36)");
+            e.Property(x => x.Id).HasColumnName("id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.OrgId).HasColumnName("org_id").HasMaxLength(128).IsRequired();
             e.Property(x => x.Name).HasColumnName("name").HasMaxLength(256);
             e.Property(x => x.Location).HasColumnName("location").HasMaxLength(512);
@@ -202,17 +202,17 @@ public class CardManagementDbContext : DbContext
         {
             e.ToTable("transactions");
             e.HasKey(x => x.Id);
-            e.Property(x => x.Id).HasColumnName("id").HasColumnType("char(36)");
+            e.Property(x => x.Id).HasColumnName("id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.OrgId).HasColumnName("org_id").HasMaxLength(128).IsRequired();
-            e.Property(x => x.WalletId).HasColumnName("wallet_id").HasColumnType("char(36)");
-            e.Property(x => x.MerchantId).HasColumnName("merchant_id").HasColumnType("char(36)");
+            e.Property(x => x.WalletId).HasColumnName("wallet_id").HasMaxLength(36).IsFixedLength();
+            e.Property(x => x.MerchantId).HasColumnName("merchant_id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.Type).HasColumnName("type").HasConversion<string>().HasMaxLength(16);
             e.Property(x => x.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(16);
             e.Property(x => x.Amount).HasColumnName("amount").HasColumnType("decimal(18,4)");
             e.Property(x => x.BalanceAfter).HasColumnName("balance_after").HasColumnType("decimal(18,4)");
             e.Property(x => x.Reference).HasColumnName("reference").HasMaxLength(256);
             e.Property(x => x.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(128);
-            e.Property(x => x.RelatedTxnId).HasColumnName("related_txn_id").HasColumnType("char(36)");
+            e.Property(x => x.RelatedTxnId).HasColumnName("related_txn_id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.Description).HasColumnName("description").HasMaxLength(512);
             e.Property(x => x.CustomData).HasColumnName("custom_data").HasColumnType("json");
             e.Property(x => x.CreatedAt).HasColumnName("created_at");
@@ -227,10 +227,10 @@ public class CardManagementDbContext : DbContext
         {
             e.ToTable("audit_logs");
             e.HasKey(x => x.Id);
-            e.Property(x => x.Id).HasColumnName("id").HasColumnType("char(36)");
+            e.Property(x => x.Id).HasColumnName("id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.OrgId).HasColumnName("org_id").HasMaxLength(128).IsRequired();
             e.Property(x => x.EntityType).HasColumnName("entity_type").HasMaxLength(64);
-            e.Property(x => x.EntityId).HasColumnName("entity_id").HasColumnType("char(36)");
+            e.Property(x => x.EntityId).HasColumnName("entity_id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.Action).HasColumnName("action").HasMaxLength(64);
             e.Property(x => x.ActorId).HasColumnName("actor_id").HasMaxLength(128);
             e.Property(x => x.IpAddress).HasColumnName("ip_address").HasMaxLength(45);
@@ -245,7 +245,7 @@ public class CardManagementDbContext : DbContext
         {
             e.ToTable("blacklisted_uids");
             e.HasKey(x => x.Id);
-            e.Property(x => x.Id).HasColumnName("id").HasColumnType("char(36)");
+            e.Property(x => x.Id).HasColumnName("id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.OrgId).HasColumnName("org_id").HasMaxLength(128).IsRequired();
             e.Property(x => x.Uid).HasColumnName("uid").HasMaxLength(128);
             e.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(512);
@@ -259,7 +259,7 @@ public class CardManagementDbContext : DbContext
         {
             e.ToTable("batch_operations");
             e.HasKey(x => x.Id);
-            e.Property(x => x.Id).HasColumnName("id").HasColumnType("char(36)");
+            e.Property(x => x.Id).HasColumnName("id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.OrgId).HasColumnName("org_id").HasMaxLength(128).IsRequired();
             e.Property(x => x.Type).HasColumnName("type").HasConversion<string>().HasMaxLength(32);
             e.Property(x => x.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(16);
@@ -278,9 +278,9 @@ public class CardManagementDbContext : DbContext
         {
             e.ToTable("auto_topup_rules");
             e.HasKey(x => x.Id);
-            e.Property(x => x.Id).HasColumnName("id").HasColumnType("char(36)");
+            e.Property(x => x.Id).HasColumnName("id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.OrgId).HasColumnName("org_id").HasMaxLength(128).IsRequired();
-            e.Property(x => x.WalletId).HasColumnName("wallet_id").HasColumnType("char(36)");
+            e.Property(x => x.WalletId).HasColumnName("wallet_id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.Threshold).HasColumnName("threshold").HasColumnType("decimal(18,4)");
             e.Property(x => x.TopupAmount).HasColumnName("topup_amount").HasColumnType("decimal(18,4)");
             e.Property(x => x.MaxDailyTopups).HasColumnName("max_daily_topups");
@@ -297,7 +297,7 @@ public class CardManagementDbContext : DbContext
         {
             e.ToTable("webhook_subscriptions");
             e.HasKey(x => x.Id);
-            e.Property(x => x.Id).HasColumnName("id").HasColumnType("char(36)");
+            e.Property(x => x.Id).HasColumnName("id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.OrgId).HasColumnName("org_id").HasMaxLength(128).IsRequired();
             e.Property(x => x.EventType).HasColumnName("event_type").HasMaxLength(128);
             e.Property(x => x.TargetUrl).HasColumnName("target_url").HasMaxLength(1024);
@@ -314,9 +314,9 @@ public class CardManagementDbContext : DbContext
         {
             e.ToTable("notification_logs");
             e.HasKey(x => x.Id);
-            e.Property(x => x.Id).HasColumnName("id").HasColumnType("char(36)");
+            e.Property(x => x.Id).HasColumnName("id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.OrgId).HasColumnName("org_id").HasMaxLength(128).IsRequired();
-            e.Property(x => x.HolderId).HasColumnName("holder_id").HasColumnType("char(36)");
+            e.Property(x => x.HolderId).HasColumnName("holder_id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.Channel).HasColumnName("channel").HasConversion<string>().HasMaxLength(16);
             e.Property(x => x.EventType).HasColumnName("event_type").HasMaxLength(128);
             e.Property(x => x.Recipient).HasColumnName("recipient").HasMaxLength(256);
@@ -335,10 +335,10 @@ public class CardManagementDbContext : DbContext
         {
             e.ToTable("custom_field_index");
             e.HasKey(x => x.Id);
-            e.Property(x => x.Id).HasColumnName("id").HasColumnType("char(36)");
+            e.Property(x => x.Id).HasColumnName("id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.OrgId).HasColumnName("org_id").HasMaxLength(128).IsRequired();
             e.Property(x => x.EntityType).HasColumnName("entity_type").HasConversion<string>().HasMaxLength(32);
-            e.Property(x => x.EntityId).HasColumnName("entity_id").HasColumnType("char(36)");
+            e.Property(x => x.EntityId).HasColumnName("entity_id").HasMaxLength(36).IsFixedLength();
             e.Property(x => x.FieldKey).HasColumnName("field_key").HasMaxLength(128);
             e.Property(x => x.FieldValue).HasColumnName("field_value").HasMaxLength(512);
             e.HasIndex(x => new { x.OrgId, x.EntityType, x.FieldKey, x.FieldValue }).HasDatabaseName("ix_cfi_lookup");

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using CardManagement.Api.Infrastructure;
 
 namespace CardManagement.Api.Models.DTOs.CardHolders;
 
@@ -10,7 +11,7 @@ public sealed class CreateCardHolderRequest
     [MaxLength(256)]
     public string? DisplayName { get; set; }
 
-    [MaxLength(256), EmailAddress]
+    [MaxLength(256), OptionalEmailAddress]
     public string? Email { get; set; }
 
     [MaxLength(32)]

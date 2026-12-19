@@ -1,5 +1,7 @@
+using CardManagement.Api.Infrastructure;
 using CardManagement.Api.Models.DTOs.Cards;
 using CardManagement.Api.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -35,6 +37,18 @@ public class CardsController : ControllerBase
     public async Task<IActionResult> GetById(string id, CancellationToken ct)
     {
         var result = await _cardService.GetByIdAsync(id, ct);
+        return Ok(result);
+    }
+
+    /// <summary>Find an active card and its holder from the UID read on a badge tap.</summary>
+    [HttpGet("by-uid/{uid}")]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme + "," + ServiceKeyAuthenticationHandler.SchemeName)]
+    [ProducesResponseType(typeof(CardLookupResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> LookupByUid(string uid, CancellationToken ct)
+    {
+        var result = await _cardService.LookupByUidAsync(uid, ct);
         return Ok(result);
     }
 

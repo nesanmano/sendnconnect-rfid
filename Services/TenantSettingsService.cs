@@ -63,7 +63,7 @@ public sealed class TenantSettingsService : ITenantSettingsService
         if (request.Timezone is not null) settings.Timezone = request.Timezone;
         if (request.MaxCardsPerHolder.HasValue) settings.MaxCardsPerHolder = request.MaxCardsPerHolder.Value;
         if (request.AllowNegativeBalance.HasValue) settings.AllowNegativeBalance = request.AllowNegativeBalance.Value;
-        if (request.SettingsJson is not null) settings.SettingsJson = request.SettingsJson;
+        if (request.SettingsJson is not null) settings.SettingsJson = request.SettingsJson.JsonOrNull("Custom settings");
 
         await _db.SaveChangesAsync(ct);
         return MapToResponse(settings);

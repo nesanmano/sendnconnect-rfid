@@ -36,6 +36,8 @@ public sealed class CardService : ICardService
         if (exists)
             throw new InvalidOperationException($"A card with UID '{request.Uid}' already exists in this organization.");
 
+        await EnsureLinksExistAsync(request.HolderId, request.CardTypeId, ct);
+
         // Resolve card type for expiry
         DateTime? expiresAt = null;
         if (!string.IsNullOrEmpty(request.CardTypeId))
@@ -50,11 +52,11 @@ public sealed class CardService : ICardService
             Id = Guid.NewGuid().ToString(),
             OrgId = _tenant.OrgId,
             Uid = request.Uid,
-            Label = request.Label,
-            HolderId = request.HolderId,
-            CardTypeId = request.CardTypeId,
+            Label = request.Label.NullIfBlank(),
+            HolderId = request.HolderId.NullIfBlank(),
+            CardTypeId = request.CardTypeId.NullIfBlank(),
             Status = CardStatus.Active,
-            CustomData = request.CustomData,
+            CustomData = request.CustomData.JsonOrNull("Custom data"),
             ExpiresAt = expiresAt,
             RegisteredAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
@@ -93,6 +95,18 @@ public sealed class CardService : ICardService
         return await GetByIdAsync(card.Id, ct);
     }
 
+    // These queries only see the caller's organization, so a card can't be linked to another organization's holder.
+    private async Task EnsureLinksExistAsync(string? holderId, string? cardTypeId, CancellationToken ct)
+    {
+        var holder = holderId.NullIfBlank();
+        if (holder is not null && !await _db.CardHolders.AnyAsync(h => h.Id == holder, ct))
+            throw new InvalidOperationException($"No card holder has the ID '{holder}'.");
+
+        var type = cardTypeId.NullIfBlank();
+        if (type is not null && !await _db.CardTypes.AnyAsync(t => t.Id == type, ct))
+            throw new InvalidOperationException($"No card type has the ID '{type}'.");
+    }
+
     public async Task<CardResponse> GetByIdAsync(string id, CancellationToken ct = default)
     {
         var card = await _db.Cards
@@ -102,6 +116,38 @@ public sealed class CardService : ICardService
             ?? throw new KeyNotFoundException($"Card '{id}' not found.");
 
         return MapToResponse(card);
+    }
+
+    public async Task<CardLookupResponse> LookupByUidAsync(string uid, CancellationToken ct = default)
+    {
+        uid = uid.Trim();
+
+        var card = await _db.Cards
+            .AsNoTracking()
+            .Include(c => c.Holder)
+            .FirstOrDefaultAsync(c => c.Uid == uid, ct)
+            ?? throw new KeyNotFoundException("No card is registered with this UID.");
+
+        if (card.Status != CardStatus.Active || card.ExpiresAt <= DateTime.UtcNow)
+            throw new InvalidOperationException("This card is blocked, wiped or expired.");
+
+        var holder = card.Holder is { IsActive: true } ? card.Holder : null;
+
+        return new CardLookupResponse
+        {
+            CardId = card.Id,
+            Uid = card.Uid,
+            CardCustomData = card.CustomData,
+            Holder = holder is null ? null : new CardLookupHolder
+            {
+                Id = holder.Id,
+                ExternalId = holder.ExternalId,
+                DisplayName = holder.DisplayName,
+                Email = holder.Email,
+                Phone = holder.Phone,
+                CustomData = holder.CustomData
+            }
+        };
     }
 
     public async Task<PagedResponse<CardResponse>> ListAsync(int page, int pageSize, string? holderId, string? status, CancellationToken ct = default)
@@ -141,10 +187,12 @@ public sealed class CardService : ICardService
         var card = await _db.Cards.FindAsync([id], ct)
             ?? throw new KeyNotFoundException($"Card '{id}' not found.");
 
-        if (request.Label is not null) card.Label = request.Label;
-        if (request.HolderId is not null) card.HolderId = request.HolderId;
-        if (request.CardTypeId is not null) card.CardTypeId = request.CardTypeId;
-        if (request.CustomData is not null) card.CustomData = request.CustomData;
+        await EnsureLinksExistAsync(request.HolderId, request.CardTypeId, ct);
+
+        if (request.Label is not null) card.Label = request.Label.NullIfBlank();
+        if (request.HolderId is not null) card.HolderId = request.HolderId.NullIfBlank();
+        if (request.CardTypeId is not null) card.CardTypeId = request.CardTypeId.NullIfBlank();
+        if (request.CustomData is not null) card.CustomData = request.CustomData.JsonOrNull("Custom data");
 
         await _db.SaveChangesAsync(ct);
         return await GetByIdAsync(id, ct);

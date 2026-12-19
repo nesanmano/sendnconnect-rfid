@@ -32,12 +32,12 @@ public sealed class CardHolderService : ICardHolderService
         {
             Id = Guid.NewGuid().ToString(),
             OrgId = _tenant.OrgId,
-            ExternalId = request.ExternalId,
-            DisplayName = request.DisplayName,
-            Email = request.Email,
-            Phone = request.Phone,
+            ExternalId = request.ExternalId.NullIfBlank(),
+            DisplayName = request.DisplayName.NullIfBlank() ?? string.Empty,
+            Email = request.Email.NullIfBlank(),
+            Phone = request.Phone.NullIfBlank(),
             IsActive = true,
-            CustomData = request.CustomData,
+            CustomData = request.CustomData.JsonOrNull("Custom data"),
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
@@ -98,10 +98,10 @@ public sealed class CardHolderService : ICardHolderService
             ?? throw new KeyNotFoundException($"Card holder '{id}' not found.");
 
         if (request.DisplayName is not null) holder.DisplayName = request.DisplayName;
-        if (request.Email is not null) holder.Email = request.Email;
-        if (request.Phone is not null) holder.Phone = request.Phone;
+        if (request.Email is not null) holder.Email = request.Email.NullIfBlank();
+        if (request.Phone is not null) holder.Phone = request.Phone.NullIfBlank();
         if (request.IsActive.HasValue) holder.IsActive = request.IsActive.Value;
-        if (request.CustomData is not null) holder.CustomData = request.CustomData;
+        if (request.CustomData is not null) holder.CustomData = request.CustomData.JsonOrNull("Custom data");
 
         await _db.SaveChangesAsync(ct);
 

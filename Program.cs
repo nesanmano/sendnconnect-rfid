@@ -5,6 +5,7 @@ using CardManagement.Api.Configuration;
 using CardManagement.Api.Data;
 using CardManagement.Api.Infrastructure;
 using CardManagement.Api.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -38,9 +39,10 @@ builder.Services.Configure<ZitadelSettings>(builder.Configuration.GetSection(Zit
 builder.Services.Configure<KafkaSettings>(builder.Configuration.GetSection(KafkaSettings.SectionName));
 
 // ── Database (MySQL via Pomelo) ────────────────────────────
-// Connection string comes from App Config; username/password from Key Vault references
+// In Azure the server and database come from App Configuration (ConnectionStrings:DefaultConnection) and the
+// user and password from Key Vault. Locally, appsettings.Development.json or docker-compose supply it.
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found. Set it in Azure App Configuration or appsettings.json.");
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found. Set it in Azure App Configuration (or appsettings.Development.json for local runs).");
 
 // Append Key Vault-sourced credentials (reusing existing Spring vault secrets)
 var dbUser = builder.Configuration["spring-datasource-username"];
@@ -76,13 +78,19 @@ builder.Services.AddScoped<ITenantSettingsService, TenantSettingsService>();
 builder.Services.AddSingleton<IKafkaProducer, KafkaProducer>();
 
 // ── Authentication (Zitadel JWT) ───────────────────────────
-var bypassAuth = builder.Configuration.GetValue<bool>("BypassAuth");
+// The bypass is only honoured in Development, so a stray setting can never switch off auth in Azure.
+var bypassAuth = builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("BypassAuth");
+
+if (!bypassAuth && (string.IsNullOrWhiteSpace(zitadelSettings.Authority) || string.IsNullOrWhiteSpace(zitadelSettings.Audience)))
+    throw new InvalidOperationException("Zitadel:Authority and Zitadel:Audience must be set.");
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.Authority = zitadelSettings.Authority;
         options.Audience = zitadelSettings.Audience;
+        options.RequireHttpsMetadata = zitadelSettings.RequireHttpsMetadata;
+        options.MapInboundClaims = false;
 
         options.TokenValidationParameters = new TokenValidationParameters
         {
@@ -101,7 +109,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             // In dev mode we never validate tokens — the bypass middleware injects claims
             options.TokenValidationParameters.SignatureValidator = (token, _) => new Microsoft.IdentityModel.JsonWebTokens.JsonWebToken(token);
         }
-    });
+    })
+    .AddScheme<AuthenticationSchemeOptions, ServiceKeyAuthenticationHandler>(ServiceKeyAuthenticationHandler.SchemeName, null);
 
 builder.Services.AddAuthorization();
 

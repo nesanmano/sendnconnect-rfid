@@ -31,15 +31,15 @@ public sealed class CustomFieldService : ICustomFieldService
             OrgId = _tenant.OrgId,
             EntityType = request.EntityType,
             FieldKey = request.FieldKey,
-            DisplayName = request.DisplayName ?? request.FieldKey,
+            DisplayName = request.DisplayName.NullIfBlank() ?? request.FieldKey,
             FieldType = request.FieldType,
             IsRequired = request.IsRequired,
             IsSearchable = request.IsSearchable,
             IsPii = request.IsPii,
             DisplayOrder = request.DisplayOrder,
-            OptionsJson = request.OptionsJson,
-            DefaultValue = request.DefaultValue,
-            ValidationRegex = request.ValidationRegex,
+            OptionsJson = request.OptionsJson.JsonOrNull("Options"),
+            DefaultValue = request.DefaultValue.NullIfBlank(),
+            ValidationRegex = request.ValidationRegex.NullIfBlank(),
             IsActive = true,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
@@ -67,15 +67,15 @@ public sealed class CustomFieldService : ICustomFieldService
         var field = await _db.CustomFieldDefinitions.FindAsync([id], ct)
             ?? throw new KeyNotFoundException($"Custom field '{id}' not found.");
 
-        field.DisplayName = request.DisplayName ?? request.FieldKey;
+        field.DisplayName = request.DisplayName.NullIfBlank() ?? request.FieldKey;
         field.FieldType = request.FieldType;
         field.IsRequired = request.IsRequired;
         field.IsSearchable = request.IsSearchable;
         field.IsPii = request.IsPii;
         field.DisplayOrder = request.DisplayOrder;
-        field.OptionsJson = request.OptionsJson;
-        field.DefaultValue = request.DefaultValue;
-        field.ValidationRegex = request.ValidationRegex;
+        field.OptionsJson = request.OptionsJson.JsonOrNull("Options");
+        field.DefaultValue = request.DefaultValue.NullIfBlank();
+        field.ValidationRegex = request.ValidationRegex.NullIfBlank();
 
         await _db.SaveChangesAsync(ct);
         return MapToResponse(field);

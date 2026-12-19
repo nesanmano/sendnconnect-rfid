@@ -32,10 +32,10 @@ public sealed class MerchantService : IMerchantService
             Id = Guid.NewGuid().ToString(),
             OrgId = _tenant.OrgId,
             Name = request.Name,
-            Location = request.Location,
-            TerminalId = request.TerminalId,
+            Location = request.Location.NullIfBlank(),
+            TerminalId = request.TerminalId.NullIfBlank(),
             IsActive = true,
-            CustomData = request.CustomData,
+            CustomData = request.CustomData.JsonOrNull("Custom data"),
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
@@ -91,10 +91,10 @@ public sealed class MerchantService : IMerchantService
             ?? throw new KeyNotFoundException($"Merchant '{id}' not found.");
 
         if (request.Name is not null) merchant.Name = request.Name;
-        if (request.Location is not null) merchant.Location = request.Location;
-        if (request.TerminalId is not null) merchant.TerminalId = request.TerminalId;
+        if (request.Location is not null) merchant.Location = request.Location.NullIfBlank();
+        if (request.TerminalId is not null) merchant.TerminalId = request.TerminalId.NullIfBlank();
         if (request.IsActive.HasValue) merchant.IsActive = request.IsActive.Value;
-        if (request.CustomData is not null) merchant.CustomData = request.CustomData;
+        if (request.CustomData is not null) merchant.CustomData = request.CustomData.JsonOrNull("Custom data");
 
         await _db.SaveChangesAsync(ct);
         return MapToResponse(merchant);
